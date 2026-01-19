@@ -1,0 +1,201 @@
+# Teams Transcription Toolkit - Common Commands
+
+## ⚡ QUICK START - One-Click Recording
+
+### Standard Version (Current - Working Perfect!)
+Double-click: **Start_Recording.exe**
+
+This will:
+- Automatically start screen + audio recording with Stereo Mix (system audio)
+- Show blue border indicator around screen (no "REC" label)
+- Auto-transcribe when you press Ctrl+C to stop
+- Save video to recordings/ and transcript to outputs/
+
+### Advanced Version - With Speaker Identification
+Double-click: **Start_Recording_With_Speakers.exe** (See SPEAKER_DIARIZATION.md for setup)
+
+This will:
+- Everything from standard version PLUS
+- Identify different speakers in the transcript
+- Label each segment with [SPEAKER_00], [SPEAKER_01], etc.
+- Requires: HuggingFace account + token (free, see SPEAKER_DIARIZATION.md)
+- Requires: Additional packages (pip install -r requirements-diarization.txt)
+
+## Setup (one-time)
+# Set ffmpeg path permanently
+setx TRANSCRIBER_FFMPEG "C:\Users\SYR00657\ffmpeg\ffmpeg-2025-10-01-git-1a02412170-essentials_build\bin\ffmpeg.exe"
+
+# Install basic dependencies
+pip install -r requirements.txt
+
+# Build standard EXE
+.\build_exe.bat
+
+# (Optional) Install speaker diarization
+pip install -r requirements-diarization.txt
+setx HF_TOKEN "your-huggingface-token"
+.\build_exe_speakers.bat
+
+## List Available Devices
+python -m transcriber devices
+
+## Record Audio Only (Microphone)
+# 10 second test recording
+python -m transcriber record `
+  --audio-device "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)" `
+  --output-dir recordings `
+  --duration 10
+
+# Full meeting recording (stop with Ctrl+C)
+python -m transcriber record `
+  --audio-device "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)" `
+  --output-dir recordings
+
+# Simple recording (uses defaults - may work better)
+python -m transcriber record --output-dir recordings --duration 10
+
+## Record with Desktop Audio (music, browser sounds, Teams participants)
+# ✅ WORKING - Stereo Mix is now enabled!
+
+# System audio only (captures everything you hear)
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --output-dir recordings
+
+# For Teams meetings - captures all participants + shared audio
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --output-dir recordings `
+  --model-size base
+
+# 15-minute meeting with auto-stop
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --output-dir recordings `
+  --duration 900 `
+  --model-size base
+
+# Without visual indicator (no blue border)
+python -m transcriber record `
+  --audio-device "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)" `
+  --no-show-indicator `
+  --output-dir recordings
+
+# Record without auto-transcription (transcribe later manually)
+python -m transcriber record `
+  --audio-device "Microphone Array (Intel® Smart Sound Technology for Digital Microphones)" `
+  --no-auto-transcribe `
+  --output-dir recordings
+
+## Record Screen + Audio
+# With webcam
+python -m transcriber record `
+  --audio-device "@device_cm_{33D9A762-90C8-11D0-BD43-00A0C911CE86}\wave_{D0972487-905E-4E39-8EBA-08BFF7923EB9}" `
+  --camera "Integrated Webcam" `
+  --output-dir recordings
+
+## Transcribe Existing File
+# Small/fast model
+python -m transcriber transcribe recordings\meeting-20251003-130837.mkv --model-size base
+
+# Better accuracy (slower)
+python -m transcriber transcribe recordings\meeting-20251003-130837.mkv --model-size medium
+
+# Translate to English
+python -m transcriber transcribe recordings\meeting-20251003-130837.mkv --model-size base --translate
+
+# ⚡ FASTEST for long videos (2+ hours) - Delete source after transcription
+python -m transcriber transcribe recording.mkv --model-size tiny --delete-source
+
+# Save disk space - auto-delete video after successful transcription
+python -m transcriber transcribe recording.mkv --delete-source
+
+## Batch Transcribe Folder
+python -m transcriber batch recordings --pattern "*.mkv" --model-size base
+
+# ⚡ FASTEST batch - Process all and clean up
+python -m transcriber batch recordings --model-size tiny --delete-source --pattern "*.mkv"
+
+## Watch Folder (Auto-transcribe new files)
+python -m transcriber watch recordings --output-dir transcripts --pattern "*.mkv"
+
+## ============================================
+## 🎬 PLAYBACK SPEED CORRECTION
+## ============================================
+## Use this when transcribing videos recorded at 2x/1.5x speed
+## The audio will be slowed down to normal speed before transcription
+
+# Transcribe 2x speed video (e.g., recorded Teams at 2x playback)
+python -m transcriber transcribe recording.mkv --playback-speed 2.0
+
+# Transcribe 1.5x speed video
+python -m transcriber transcribe recording.mkv --playback-speed 1.5
+
+# Transcribe 1.25x speed video
+python -m transcriber transcribe recording.mkv --playback-speed 1.25
+
+# Combine with speaker diarization
+python -m transcriber transcribe recording.mkv `
+  --playback-speed 2.0 `
+  --diarize `
+  --num-speakers 3
+
+# Batch transcribe folder with speed correction
+python -m transcriber batch recordings `
+  --pattern "*.mkv" `
+  --playback-speed 2.0
+
+# Note: playback-speed = original video speed
+# - 2.0 = video was at 2x speed (will slow to 1x)
+# - 1.5 = video was at 1.5x speed (will slow to 1x)
+# - 1.0 = normal speed (default, no correction)
+
+## ============================================
+## 👥 SPEAKER DIARIZATION (Advanced Feature)
+## ============================================
+## Identifies different speakers in recordings
+## Requires: HuggingFace token + additional packages
+## See: SPEAKER_DIARIZATION.md for complete setup
+
+# Record with speaker identification (automatic detection)
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --diarize
+
+# Record with known number of speakers (most accurate)
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --diarize `
+  --num-speakers 3
+
+# Record with speaker range (2-5 people expected)
+python -m transcriber record `
+  --audio-device "Stereo Mix (Realtek(R) Audio)" `
+  --diarize `
+  --min-speakers 2 `
+  --max-speakers 5
+
+# Add speaker labels to existing recording
+python -m transcriber transcribe recordings\meeting-20251003-134447.mkv `
+  --diarize `
+  --min-speakers 2 `
+  --max-speakers 4
+
+# Output will include speaker labels like:
+# [SPEAKER_00] Welcome to the meeting
+# [SPEAKER_01] Thanks for having me
+# [SPEAKER_00] Let's get started
+
+## Device Names (copy these exactly)
+# Microphone: @device_cm_{33D9A762-90C8-11D0-BD43-00A0C911CE86}\wave_{D0972487-905E-4E39-8EBA-08BFF7923EB9}
+# Camera: Integrated Webcam
+
+## Notes
+# - Recordings save to recordings/ by default
+# - Transcripts save to outputs/ by default
+# - Press Ctrl+C to stop recording
+# - Transcription happens automatically after recording stops (use --no-auto-transcribe to disable)
+# - Use --duration N to auto-stop after N seconds
+# - Desktop audio captures system sounds (music, browser, Teams audio, etc.)
+# - Blue border appears during recording (use --no-show-indicator to disable)
+# - Combine --audio-device and --desktop-audio to capture BOTH mic and system audio

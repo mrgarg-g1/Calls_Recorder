@@ -1,0 +1,14 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+.pytest_cache/
+
+# Generated / large files
+outputs/
+recordings/
+
+# OS junk
+Thumbs.db
+.DS_Store
